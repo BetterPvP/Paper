@@ -30062,7 +30062,7 @@ index e7ddd956a7f942f682f60062eecf0fad95b18749..267259a79c7668da85d206f9dcbde16b
          List<Entity> passengers = this.entity.getPassengers();
          if (!passengers.equals(this.lastPassengers)) {
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index c4a9f7436de72d54cf67519be584f8862d289112..d7b6c1d9058df4615bf2ba807e5f3450c4c06d5a 100644
+index 7468553e1e11ea2fce435e8546c0ea821c5a5ac0..f4bb18477b092125e93314a8e698db10407130d9 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -183,7 +183,7 @@ import net.minecraft.world.waypoints.WaypointTransmitter;
@@ -30462,7 +30462,7 @@ index c4a9f7436de72d54cf67519be584f8862d289112..d7b6c1d9058df4615bf2ba807e5f3450
 +            null // Paper - rewrite chunk system
              , savedDataStorage // Paper - initialize SavedDataStorage earlier
          );
-         this.chunkSource.getGeneratorState().ensureStructuresGenerated();
+         // Paper - generate stronghold positions when they are first asked for
 @@ -484,6 +728,20 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
          this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
          this.uncachedBiomeResolver = this.getChunkSource().getGenerator().getBiomeSource().createUncachedResolver(this.getChunkSource().randomState());

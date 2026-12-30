@@ -1,7 +1,11 @@
 --- a/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java
 +++ b/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java
-@@ -42,6 +_,7 @@
-     private boolean hasGeneratedPositions;
+@@ -39,9 +_,10 @@
+     private final long concentricRingsSeed;
+     private final Map<Structure, List<StructurePlacement>> placementsForStructure = new Object2ObjectOpenHashMap<>();
+     private final Map<ConcentricRingsStructurePlacement, CompletableFuture<List<ChunkPos>>> ringPositions = new Object2ObjectArrayMap<>();
+-    private boolean hasGeneratedPositions;
++    private volatile boolean hasGeneratedPositions; // Paper - generate stronghold positions when they are first asked for
      private final ChunkPos origin;
      private final List<Holder<StructureSet>> possibleStructureSets;
 +    public final org.spigotmc.SpigotWorldConfig config; // Paper - Add missing structure set seed configs
@@ -117,6 +121,28 @@
          double angle = random.nextDouble() * Math.PI * 2.0;
          int positionInCircle = 0;
          int circle = 0;
+@@ -182,10 +_,17 @@
+     }
+ 
+     public void ensureStructuresGenerated() {
+-        if (!this.hasGeneratedPositions) {
+-            this.generatePositions();
+-            this.hasGeneratedPositions = true;
+-        }
++        // Paper start - generate stronghold positions when they are first asked for
++        if (this.hasGeneratedPositions) {
++            return;
++        }
++        synchronized (this) { // chunks that generate in parallel can ask first at the same time
++            if (!this.hasGeneratedPositions) {
++                this.generatePositions();
++                this.hasGeneratedPositions = true;
++            }
++        }
++        // Paper end - generate stronghold positions when they are first asked for
+     }
+ 
+     public @Nullable List<ChunkPos> getRingPositionsFor(final ConcentricRingsStructurePlacement placement) {
 @@ -208,7 +_,7 @@
  
          for (int testX = sourceX - range; testX <= sourceX + range; testX++) {

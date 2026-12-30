@@ -68,6 +68,7 @@ public final class PluginClassLoader extends URLClassLoader implements io.paperm
         this.file = file;
         this.jar = jarFile; // Paper - use JarFile provided by SpigotPluginProvider
         this.manifest = jar.getManifest();
+        this.hasMoreThanItsJar = this.manifest != null && this.manifest.getMainAttributes().getValue(java.util.jar.Attributes.Name.CLASS_PATH) != null; // Paper - Look a class up only where it can be
         this.url = file.toURI().toURL();
         this.libraryLoader = libraryLoader;
 
@@ -175,8 +176,33 @@ public final class PluginClassLoader extends URLClassLoader implements io.paperm
         return loadClass0(name, resolve, true, true);
     }
 
-    Class<?> loadClass0(@NotNull String name, boolean resolve, boolean checkGlobal, boolean checkLibraries) throws ClassNotFoundException {
+    // Paper start - Look a class up only where it can be
+    private volatile boolean hasMoreThanItsJar;
+
+    @Override
+    protected void addURL(URL url) {
+        this.hasMoreThanItsJar = true;
+        super.addURL(url);
+    }
+
+    private @Nullable Class<?> loadOwnClass(String name, String path, boolean resolve, boolean checkGlobal) {
+        // Also finds the ones a plugin made while it ran
+        final Class<?> known = this.findLoadedClass(name);
+        if (known != null) {
+            return checkGlobal || known.getClassLoader() == this ? known : null;
+        }
+        final boolean mayBeServers = io.papermc.paper.plugin.provider.classloader.ServerPackages.mayContain(name);
+        if (!(mayBeServers && checkGlobal) && !this.hasMoreThanItsJar && this.jar.getEntry(path) == null) {
+            return null;
+        }
         try {
+            if (!mayBeServers) {
+                synchronized (this.getClassLoadingLock(name)) {
+                    final Class<?> loaded = this.findLoadedClass(name);
+                    return loaded != null ? loaded : this.findClass(name);
+                }
+            }
+
             Class<?> result = super.loadClass(name, resolve);
 
             // SPIGOT-6749: Library classes will appear in the above, but we don't want to return them to other plugins
@@ -185,8 +211,20 @@ public final class PluginClassLoader extends URLClassLoader implements io.paperm
             }
         } catch (ClassNotFoundException ex) {
         }
+        return null;
+    }
+    // Paper end - Look a class up only where it can be
 
-        if (checkLibraries && libraryLoader != null) {
+    Class<?> loadClass0(@NotNull String name, boolean resolve, boolean checkGlobal, boolean checkLibraries) throws ClassNotFoundException {
+        // Paper start - Look a class up only where it can be
+        final String path = name.replace('.', '/').concat(".class");
+        final Class<?> own = this.loadOwnClass(name, path, resolve, checkGlobal);
+        if (own != null) {
+            return own;
+        }
+
+        if (checkLibraries && libraryLoader != null && (io.papermc.paper.plugin.provider.classloader.ServerPackages.mayContain(name) || !(libraryLoader instanceof final URLClassLoader libraries) || libraries.findResource(path) != null)) {
+            // Paper end - Look a class up only where it can be
             try {
                 return libraryLoader.loadClass(name);
             } catch (ClassNotFoundException ex) {
@@ -203,9 +241,10 @@ public final class PluginClassLoader extends URLClassLoader implements io.paperm
 
                 return result;
             }
+            return super.loadClass(name, resolve); // Paper - A Java agent can add packages to the server's class loader
         }
 
-        throw new ClassNotFoundException(name);
+        throw new io.papermc.paper.plugin.provider.classloader.ServerPackages.NotInPlugin(name); // Paper
     }
 
     @Override
