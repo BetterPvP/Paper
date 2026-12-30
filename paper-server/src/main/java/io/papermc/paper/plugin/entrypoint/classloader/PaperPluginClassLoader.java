@@ -6,6 +6,7 @@ import io.papermc.paper.plugin.provider.classloader.ConfiguredPluginClassLoader;
 import io.papermc.paper.plugin.entrypoint.classloader.group.PaperPluginClassLoaderStorage;
 import io.papermc.paper.plugin.provider.classloader.PaperClassLoaderStorage;
 import io.papermc.paper.plugin.provider.classloader.PluginClassLoaderGroup;
+import io.papermc.paper.plugin.provider.classloader.ServerPackages;
 import io.papermc.paper.plugin.provider.configuration.PaperPluginMeta;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.PluginDescriptionFile;
@@ -114,17 +115,13 @@ public class PaperPluginClassLoader extends PaperSimplePluginClassLoader impleme
 
     @Override
     public Class<?> loadClass(@NotNull String name, boolean resolve, boolean checkGroup, boolean checkLibraries) throws ClassNotFoundException {
-        try {
-            Class<?> result = super.loadClass(name, resolve);
-
-            // SPIGOT-6749: Library classes will appear in the above, but we don't want to return them to other plugins
-            if (checkGroup || result.getClassLoader() == this) {
-                return result;
-            }
-        } catch (ClassNotFoundException ignored) {
+        final String path = name.replace('.', '/').concat(".class");
+        final Class<?> own = this.loadOwnClass(name, path, resolve, checkGroup);
+        if (own != null) {
+            return own;
         }
 
-        if (checkLibraries) {
+        if (checkLibraries && (ServerPackages.mayContain(name) || this.libraryLoader.findResource(path) != null)) {
             try {
                 return this.libraryLoader.loadClass(name);
             } catch (ClassNotFoundException ignored) {
@@ -141,9 +138,40 @@ public class PaperPluginClassLoader extends PaperSimplePluginClassLoader impleme
             if (clazz != null) {
                 return clazz;
             }
+            // A Java agent can add packages to the server's class loader
+            return super.loadClass(name, resolve);
         }
 
-        throw new ClassNotFoundException(name);
+        throw new ServerPackages.NotInPlugin(name);
+    }
+
+    private @Nullable Class<?> loadOwnClass(String name, String path, boolean resolve, boolean checkGroup) {
+        // Also finds the ones a plugin made while it ran
+        final Class<?> known = this.findLoadedClass(name);
+        if (known != null) {
+            return checkGroup || known.getClassLoader() == this ? known : null;
+        }
+        final boolean mayBeServers = ServerPackages.mayContain(name);
+        if (!(mayBeServers && checkGroup) && this.jar.getEntry(path) == null) {
+            return null;
+        }
+        try {
+            if (!mayBeServers) {
+                synchronized (this.getClassLoadingLock(name)) {
+                    final Class<?> loaded = this.findLoadedClass(name);
+                    return loaded != null ? loaded : this.findClass(name);
+                }
+            }
+
+            Class<?> result = super.loadClass(name, resolve);
+
+            // SPIGOT-6749: Library classes will appear in the above, but we don't want to return them to other plugins
+            if (checkGroup || result.getClassLoader() == this) {
+                return result;
+            }
+        } catch (ClassNotFoundException ignored) {
+        }
+        return null;
     }
 
     @Override
