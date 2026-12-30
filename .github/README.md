@@ -17,6 +17,7 @@ A fork of [Paper](https://github.com/PaperMC/Paper) that the BetterPvP servers r
 | Change | Why |
 |---|---|
 | A plugin's class is looked up only where it can be, and a miss is cheaper | Faster server starts |
+| The class that calls an event handler is made when the handler gets its first event | Faster server starts. A server has over a thousand handlers, and most get no event while it starts |
 | Stronghold positions are worked out when something first asks for them | Faster server starts. Most of our worlds have no strongholds |
 
 ### Builds and releases
