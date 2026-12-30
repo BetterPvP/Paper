@@ -19,6 +19,7 @@ A fork of [Paper](https://github.com/PaperMC/Paper) that the BetterPvP servers r
 | A plugin's class is looked up only where it can be, and a miss is cheaper | Faster server starts |
 | The class that calls an event handler is made when the handler gets its first event | Faster server starts. A server has over a thousand handlers, and most get no event while it starts |
 | Stronghold positions are worked out when something first asks for them | Faster server starts. Most of our worlds have no strongholds |
+| Block states with equal shapes hold one copy of them | About 90 MB less memory for each server. Block states hold 172,000 shapes, most of them equal |
 
 ### Builds and releases
 
