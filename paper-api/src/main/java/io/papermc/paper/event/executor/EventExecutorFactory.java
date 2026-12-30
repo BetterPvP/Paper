@@ -32,6 +32,17 @@ public final class EventExecutorFactory {
     }
 
     /**
+     * Creates an {@link EventExecutor} that calls a method.
+     *
+     * @param method     the method to be invoked by the created event executor
+     * @param eventClass the class of the event to handle
+     * @return the event executor
+     */
+    public static EventExecutor create(final Method method, final Class<? extends Event> eventClass) {
+        return new LazyEventExecutor(method, eventClass);
+    }
+
+    /**
      * Creates an {@link EventExecutor} implemented by a hidden class calling a method handle.
      *
      * @param method     the method to be invoked by the created event executor
@@ -39,7 +50,7 @@ public final class EventExecutorFactory {
      * @return the event executor
      * @throws AssertionError if the hidden class cannot be defined or instantiated
      */
-    public static EventExecutor create(final Method method, final Class<? extends Event> eventClass) {
+    static EventExecutor define(final Method method, final Class<? extends Event> eventClass) {
         final List<?> classData = List.of(method, eventClass);
         try {
             final MethodHandles.Lookup newClass = MethodHandles.lookup().defineHiddenClassWithClassData(TEMPLATE_CLASS_BYTES, classData, true);
