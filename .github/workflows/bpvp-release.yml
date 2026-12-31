@@ -1,6 +1,6 @@
 name: BetterPvP release
 
-# A tag such as 26.3-bpvp.1 builds the paperclip jar and attaches it to a release of the same name.
+# A tag such as 26.4.1-bpvp.1 builds the paperclip jar and attaches it to a release of the same name.
 on:
   push:
     tags:
@@ -32,7 +32,7 @@ jobs:
           git config --global user.email "ci@betterpvp.net"
           git config --global user.name "BetterPvP CI"
           # The version string reads the branch, build number and build time. A tag checkout has none of them.
-          git switch -C ver/26.3
+          git switch -C ver/26.4
           export BUILD_NUMBER="${TAG##*-bpvp.}"
           export BUILD_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           # Separate runs: building in the same run as applyPatches trips Gradle's task-ordering check.

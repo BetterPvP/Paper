@@ -48,10 +48,12 @@ public class PaperPluginClassLoader extends PaperSimplePluginClassLoader impleme
     private JavaPlugin loadedJavaPlugin;
     @Nullable
     private PluginClassLoaderGroup group;
+    private final boolean hasMoreThanItsJar;
 
-    public PaperPluginClassLoader(Logger logger, Path source, JarFile file, PaperPluginMeta configuration, ClassLoader parentLoader, URLClassLoader libraryLoader) throws IOException {
-        super(source, file, configuration, parentLoader);
+    public PaperPluginClassLoader(Logger logger, Path source, JarFile file, PaperPluginMeta configuration, ClassLoader parentLoader, URLClassLoader libraryLoader, List<Path> pluginClasspath) throws IOException {
+        super(source, file, configuration, parentLoader, pluginClasspath);
         this.libraryLoader = libraryLoader;
+        this.hasMoreThanItsJar = !pluginClasspath.isEmpty();
 
         this.logger = logger;
         if (this.configuration().hasOpenClassloader()) {
@@ -152,7 +154,7 @@ public class PaperPluginClassLoader extends PaperSimplePluginClassLoader impleme
             return checkGroup || known.getClassLoader() == this ? known : null;
         }
         final boolean mayBeServers = ServerPackages.mayContain(name);
-        if (!(mayBeServers && checkGroup) && this.jar.getEntry(path) == null) {
+        if (!(mayBeServers && checkGroup) && !this.hasMoreThanItsJar && this.jar.getEntry(path) == null) {
             return null;
         }
         try {

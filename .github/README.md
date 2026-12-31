@@ -24,12 +24,12 @@ A fork of [Paper](https://github.com/PaperMC/Paper) that the BetterPvP servers r
 
 | Change | Why |
 |---|---|
-| A tag such as `26.3-bpvp.1` builds the jar and attaches it to a release | Our server image pins a release |
+| A tag such as `26.4.1-bpvp.1` builds the jar and attaches it to a release | Our server image pins a release |
 | Released jars carry their build number, time and branch | `/version` shows which build a server runs |
 
 ## Changing it
 
-- Work goes into the branch of the Minecraft version, now `ver/26.3`.
+- Work goes into the branch of the Minecraft version, now `ver/26.4`.
 - A change to Paper adds its line above in the same pull request, under the category that fits. Add a category when none does. Remove the line when the change goes away.
-- To see the code of every change, compare with the Paper commit that was merged last: `git diff $(git merge-base upstream/main ver/26.3) ver/26.3`, with `upstream` being PaperMC's repository.
+- To see the code of every change, compare with the Paper commit that was merged last: `git diff $(git merge-base upstream/main ver/26.4) ver/26.4`, with `upstream` being PaperMC's repository.
 - [CONTRIBUTING.md](../CONTRIBUTING.md) explains how Paper's patches work.

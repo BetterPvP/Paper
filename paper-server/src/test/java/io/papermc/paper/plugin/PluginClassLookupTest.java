@@ -103,10 +103,18 @@ public class PluginClassLookupTest {
         assertThrows(ClassNotFoundException.class, () -> plugin.loadClass(SERVER_CLASS, false, false, false));
     }
 
-    private PaperPluginClassLoader plugin(final String name, final Path jar, final URLClassLoader library) throws IOException {
+    @Test
+    public void findsAClassInAJarAddedToThePlugin() throws Exception {
+        final PaperPluginClassLoader plugin = this.plugin("Plugin", this.jar("plugin.jar", "test.lookup.Own"), this.library("library.jar"), this.jar("added.jar", "test.added.Tool"));
+        plugin.refreshClassloaderDependencyTree(new Dependencies());
+
+        assertSame(plugin, plugin.loadClass("test.added.Tool").getClassLoader());
+    }
+
+    private PaperPluginClassLoader plugin(final String name, final Path jar, final URLClassLoader library, final Path... added) throws IOException {
         final PaperPluginMeta meta = new PaperPluginMeta();
         meta.setName(name);
-        final PaperPluginClassLoader loader = new PaperPluginClassLoader(Logger.getLogger(name), jar, new JarFile(jar.toFile()), meta, this.getClass().getClassLoader(), library);
+        final PaperPluginClassLoader loader = new PaperPluginClassLoader(Logger.getLogger(name), jar, new JarFile(jar.toFile()), meta, this.getClass().getClassLoader(), library, List.of(added));
         this.loaders.add(loader);
         return loader;
     }

@@ -1,5 +1,6 @@
 package org.bukkit.craftbukkit.entity;
 
+import ca.spottedleaf.moonrise.common.util.TickThread;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Sets;
 import io.papermc.paper.adventure.PaperAdventure;
@@ -14,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.key.Key;
 import net.minecraft.Optionull;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
 import net.minecraft.resources.ResourceKey;
@@ -75,6 +77,7 @@ import org.bukkit.entity.EntityCategory;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.FishHook;
+import org.bukkit.entity.IceBall;
 import org.bukkit.entity.LingeringPotion;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.LlamaSpit;
@@ -561,6 +564,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         if (Snowball.class.isAssignableFrom(projectile)) {
             launch = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(world, this.getHandle(), new net.minecraft.world.item.ItemStack(Items.SNOWBALL));
             ((ThrowableProjectile) launch).shootFromRotation(this.getHandle(), this.getHandle().getXRot(), this.getHandle().getYRot(), 0.0F, 1.5F, 1.0F); // ItemSnowball
+        } else if (IceBall.class.isAssignableFrom(projectile)) {
+            launch = new net.minecraft.world.entity.projectile.throwableitemprojectile.IceBall(world, this.getHandle(), new net.minecraft.world.item.ItemStack(Items.ICE_BALL));
+            ((ThrowableProjectile) launch).shootFromRotation(this.getHandle(), this.getHandle().getXRot(), this.getHandle().getYRot(), 0.0F, net.minecraft.world.item.IceBallItem.PROJECTILE_SHOOT_POWER, 1.0F); // IceBallItem
         } else if (Egg.class.isAssignableFrom(projectile)) {
             launch = new ThrownEgg(world, this.getHandle(), new net.minecraft.world.item.ItemStack(Items.EGG));
             ((ThrowableProjectile) launch).shootFromRotation(this.getHandle(), this.getHandle().getXRot(), this.getHandle().getYRot(), 0.0F, 1.5F, 1.0F); // ItemEgg
@@ -773,11 +779,13 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public AttributeInstance getAttribute(Attribute attribute) {
+        TickThread.ensureTickThread(this.getHandleRaw(), "Cannot retrieve attributes asynchronously");
         return this.getHandle().craftAttributes.getAttribute(attribute);
     }
 
     @Override
     public void registerAttribute(Attribute attribute) {
+        TickThread.ensureTickThread(this.getHandleRaw(), "Cannot update attributes asynchronously");
         this.getHandle().craftAttributes.registerAttribute(attribute);
     }
 
@@ -929,10 +937,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         SoundEvent soundeffect = SoundEvents.GENERIC_DRINK.value();
 
         if (consumable != null) {
-            if (this.getHandle() instanceof Consumable.OverrideConsumeSound consumable_b) {
-                soundeffect = consumable_b.getConsumeSound(nms);
-            } else {
-                soundeffect = consumable.sound().value();
+            final Optional<Holder<SoundEvent>> consumingSound = consumable.getConsumingSound(this.getHandle(), nms);
+            if (consumingSound.isPresent()) {
+                soundeffect = consumingSound.get().value();
             }
         }
 
